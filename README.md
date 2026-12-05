@@ -4,8 +4,10 @@
 
 ## 在线预览
 
-- 整屏预览：https://liugang12334-cloud.github.io/wuhan-water-dispatch-screen/
-- 静态图：`武汉水务调度大屏-合并原型V1.0.png`（7040 × 2464）
+- 交互预览（推荐）：https://liugang12334-cloud.github.io/wuhan-water-dispatch-screen/
+- 单文件直链：`调度大屏-合并原型V1.0.html`（可下载后离线打开）
+
+![整屏效果](武汉水务调度大屏-合并原型V1.0.png)
 
 ## 目录结构
 
