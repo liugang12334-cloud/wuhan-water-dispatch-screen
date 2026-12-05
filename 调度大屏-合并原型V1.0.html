@@ -29,7 +29,7 @@ body.fit{overflow:hidden}
 #tools .tip{font-size:11px;color:var(--dim)}
 
 /* ── 画布 ── */
-#stage{width:7040px;transform-origin:0 0;padding:0 16px 16px;
+#stage{width:7040px;height:2287px;transform-origin:0 0;padding:0 16px 16px;
   display:grid;grid-template-columns:1560px minmax(0,1fr) 1300px;column-gap:16px;align-items:stretch}
 body.zone #stage{display:block;width:100%;max-width:1920px;margin:0 auto;transform:none!important}
 body:not(.zone) #stage>#hd{grid-column:1/-1}
@@ -1487,9 +1487,11 @@ function fit(){
   const st=document.getElementById('stage');
   if(document.body.classList.contains('zone')){st.style.transform='';st.style.height='';st.style.marginTop='';return;}
   const k=window.innerWidth/7040;
-  st.style.transform='scale('+k+')';
+  /* 画布自身高度固定为设计稿高度（CSS），缩放只作用于 transform；
+     切勿把缩放后的高度写回元素自身，否则内容会被压扁（首屏 / iframe 内尤其明显） */
+  st.style.height='';st.style.marginTop='0';
   const h=st.offsetHeight*k;
-  st.style.height=h+'px';
+  st.style.transform='scale('+k+')';
   st.style.marginTop=Math.max(0,(window.innerHeight-h)/2)+'px';
 }
 function setMode(zone){
