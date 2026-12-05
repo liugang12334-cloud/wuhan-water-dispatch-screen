@@ -790,6 +790,39 @@ function trend3(el,c){
   el.innerHTML=S(w,h,s);
 }
 
+/* 横向堆叠构成条：每个主体一行，一条按类别分段（段内标数值），行末显示合计 */
+function hbarStack(el,c){
+  const d=sz(el);if(!d)return;const w=d[0],h=d[1];
+  const labW=c.labW||74,totW=c.totW||64,R=10,T=28,B=6;
+  const pw=Math.max(60,w-labW-totW-R),ph=h-T-B;
+  const ser=c.series,n=c.labels.length,rh=ph/n;
+  const bh=Math.min(12,Math.max(6,rh*0.66));
+  const totals=c.labels.map((_,i)=>ser.reduce((a,se)=>a+se.data[i],0));
+  const mx=Math.max.apply(null,totals)||1;
+  let s='',cx=4;
+  ser.forEach(se=>{
+    s+='<rect x="'+cx+'" y="5.5" width="14" height="9" rx="2" fill="'+se.color+'"/>';
+    s+='<text x="'+(cx+19)+'" y="14" font-size="11.5" fill="'+P.txt+'">'+esc(se.name)+'</text>';
+    cx+=19+se.name.length*12+16;
+  });
+  s+='<text x="'+(w-8)+'" y="14" text-anchor="end" font-size="11" fill="'+P.dim+'">共 '+n0(sum(totals))+' 笔</text>';
+  c.labels.forEach((lb,i)=>{
+    const cy=T+rh*i+rh/2,y=cy-bh/2;
+    s+='<text x="'+(labW-8)+'" y="'+(cy+4)+'" text-anchor="end" font-size="11" fill="'+P.txt+'">'+esc(lb)+'</text>';
+    let x0=labW;
+    ser.forEach((se,k)=>{
+      const v=se.data[i];if(!v)return;
+      const bw=pw*v/mx;
+      s+='<rect x="'+x0+'" y="'+y+'" width="'+Math.max(1.5,bw)+'" height="'+bh+'" fill="'+se.color+'"/>';
+      if(x0>labW)s+='<line x1="'+x0+'" y1="'+y+'" x2="'+x0+'" y2="'+(y+bh)+'" stroke="#061020" stroke-width="1.8"/>';
+      if(bw>=15)s+='<text x="'+(x0+bw/2)+'" y="'+(cy+3.6)+'" text-anchor="middle" font-size="10" font-weight="600" fill="#04101f">'+v+'</text>';
+      x0+=bw;
+    });
+    s+='<text x="'+(w-8)+'" y="'+(cy+4)+'" text-anchor="end" font-size="11.5" fill="'+P.txt+'">'+n0(totals[i])+' <tspan font-size="10" fill="'+P.dim+'">笔</tspan></text>';
+  });
+  el.innerHTML=S(w,h,s);
+}
+
 /* 横向分组对比条：每行两根条（本期 / 往年同期），条内标数值，顶部图例 */
 function hbarCmp(el,c){
   const d=sz(el);if(!d)return;const w=d[0],h=d[1];
@@ -1007,7 +1040,15 @@ const GRP={today:258.6,yoy:2.8,calls:1286,orders:412,sat:96.8,reliab:99.72,
 const PLAN_PIPE=[{k:'DN300 以下',n:46,avg:6.2},{k:'DN300 ~ DN800',n:28,avg:11.4},{k:'DN800 及以上',n:9,avg:18.6}];
 const PLAN_STA=[{k:'停产降压',n:14,avg:9.6},{k:'其他',n:23,avg:5.2}];
 const EMER_PIPE=[{k:'DN300 以下',nat:31,con:12},{k:'DN300~DN500',nat:14,con:6},{k:'DN500~DN800',nat:7,con:3},{k:'DN800 及以上',nat:3,con:1}];
-const EMER_STA=[{k:'停产',n:5},{k:'降压',n:16},{k:'无备用',n:8}];
+/* 厂站突发事件：各厂站分别统计 停产 / 降压 / 无备用 笔数（今年截止目前） */
+const EMER_STA_PLANT=[
+  {k:'宗关',  stop:1,drop:3,nores:2},{k:'白鹤嘴',stop:0,drop:2,nores:1},
+  {k:'堤角',  stop:1,drop:2,nores:0},{k:'琴断口',stop:0,drop:1,nores:1},
+  {k:'余家头',stop:1,drop:2,nores:1},{k:'白沙洲',stop:1,drop:3,nores:2},
+  {k:'金口',  stop:0,drop:1,nores:0},{k:'沌口',  stop:0,drop:1,nores:1},
+  {k:'阳逻',  stop:1,drop:1,nores:0},{k:'蔡甸',  stop:0,drop:1,nores:0},
+  {k:'港东一',stop:1,drop:2,nores:1},{k:'港东二',stop:0,drop:1,nores:0}
+];
 const PASS_YEAR=[{y:'2021',v:98.12},{y:'2022',v:98.56},{y:'2023',v:99.02},{y:'2024',v:99.28},{y:'2025',v:99.41}];
 const SERVE={area:1628,pipe:8446,pop:819};
 /* 热线维度 */
@@ -1273,9 +1314,11 @@ add({z:'B',n:25,sp:4,h:270,title:'集团公司供水管道突发事件（按口�
     {name:'自然管破',color:P.teal,data:EMER_PIPE.map(x=>x.nat)},
     {name:'施工挖破',color:P.orange,data:EMER_PIPE.map(x=>x.con)}]});}});
 add({z:'B',n:26,sp:4,h:270,title:'厂站突发事件笔数',src:'调度2.0',sc:'b-d',
-  cal:'今年截止目前集团厂站突发事件笔数（按影响、时长）分析；影响：停产、降压、无备用',
-  r(el){hbarChart(el,{labels:EMER_STA.map(x=>x.k),labW:70,valW:60,
-    data:EMER_STA.map(x=>x.n),vFmt:v=>v+' 笔',colors:[P.red,P.orange,P.yellow]});}});
+  cal:'今年截止目前集团各厂站（12 个）突发事件笔数，每个厂站分别统计停产、降压、无备用笔数',
+  r(el){hbarStack(el,{labels:EMER_STA_PLANT.map(x=>x.k),labW:74,totW:64,series:[
+    {name:'停产',color:P.red,data:EMER_STA_PLANT.map(x=>x.stop)},
+    {name:'降压',color:P.orange,data:EMER_STA_PLANT.map(x=>x.drop)},
+    {name:'无备用',color:P.yellow,data:EMER_STA_PLANT.map(x=>x.nores)}]});}});
 add({z:'B',n:30,sp:4,h:270,title:'集团公司服务情况',src:'自行编辑',sc:'b-e',
   cal:'集团公司供水面积、管网长度、服务人口（3 个文本数据）；此数据在调度一张图左上角有显示',
   r(el){svcCards(el,{rows:[
@@ -1550,7 +1593,7 @@ function buildDoc(){
     ['9-16','供水公司','供水公司简介（8 家，合并为 1 项逻辑）','调度系统 2.0 + 部分文本','2.0 业务表聚合','可实现'],
     ['17','其他','时间、天气及气温、长江（汉口站）水位、汉江（新沟）水位','气象网站、水务局网站','外部网站','可实现'],
     ['18','集团','今日供水量、来电总量、今日工单数、用户满意率、供水可靠性、昨日抢修','调度 2.0 + 供水热线 + 文本','2.0 业务表聚合','需热线接口授权'],
-    ['19-30','集团','近期供水量趋势、实时负荷率、管道/厂站计划施工、今年累计水量、最高日供水量、管道/厂站突发事件、平均出厂压力、抢修、管网压力合格率、服务情况','调度系统 2.0','DolphinDB + 2.0 业务表聚合','可实现'],
+    ['19-30','集团','近期供水量趋势、实时负荷率、管道/厂站计划施工、今年累计水量、最高日供水量、管道/厂站突发事件、平均出厂压力、抢修、管网压力合格率、服务情况（厂站突发事件按 12 个厂站 × 停产/降压/无备用）','调度系统 2.0','DolphinDB + 2.0 业务表聚合','可实现'],
     ['31-32','供水公司','计划施工及计划维修、突发事件（进行中 / 已完工）','调度系统 2.0 生产调度 / 应急调度版块','2.0 业务数据聚合','可实现'],
     ['33','供水公司','应急小程序进行中 / 已完工事件','应急小程序','对接人：李金龙','可实现'],
     ['34','供水公司','各类工单预警信息','供水热线系统','对接人：捷讯 肖涵','可实现'],
