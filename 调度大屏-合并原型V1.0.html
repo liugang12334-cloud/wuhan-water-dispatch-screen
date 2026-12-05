@@ -148,6 +148,29 @@ body.zone #hd .wx{padding:6px 12px;gap:3px 16px}
 .kg4 .k-v small{font-size:11px}
 /* 三宫格 KPI（坐席面板右侧） */
 .kcol3 .kpi{padding:3px 8px}
+/* 集团公司服务情况：三张数据卡 */
+.svcp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:100%}
+.svcp .cd{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:10px 8px;border:1px solid var(--line2);border-radius:6px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(37,231,255,.085),rgba(8,21,45,.35));
+  box-shadow:inset 0 1px 0 rgba(37,231,255,.14)}
+.svcp .cd:before{content:"";position:absolute;left:0;top:0;width:100%;height:2px;
+  background:linear-gradient(90deg,var(--c),rgba(37,231,255,0) 82%)}
+.svcp .cd:after{content:"";position:absolute;right:-24px;bottom:-24px;width:70px;height:70px;border-radius:50%;
+  background:radial-gradient(circle,var(--c) 0%,transparent 70%);opacity:.10}
+.svcp .ic{width:27px;height:27px;color:var(--c);opacity:.9;order:1}
+.svcp .lb{font-size:12px;color:var(--txt);opacity:.88;letter-spacing:.5px;order:2;margin-top:2px}
+.svcp .vl{font-size:27px;font-weight:800;color:var(--c);line-height:1.08;order:3;margin-top:3px;
+  font-variant-numeric:tabular-nums;letter-spacing:.6px;text-shadow:0 0 16px rgba(37,231,255,.22)}
+.svcp .un{font-size:11px;color:var(--dim);letter-spacing:.6px;order:4}
+/* 宽模块（分区·纵向）：改为横向三行，左右对齐 */
+.svcp.row{grid-template-columns:1fr;gap:6px}
+.svcp.row .cd{flex-direction:row;justify-content:flex-start;gap:10px;padding:0 14px}
+.svcp.row .ic{order:1;margin:0}
+.svcp.row .lb{order:2;flex:1;margin:0;font-size:13px}
+.svcp.row .vl{order:3;margin:0;font-size:22px}
+.svcp.row .un{order:4;margin-left:2px}
+
 .kcol3 .k-l{font-size:11px;line-height:1.45}
 .kcol3 .k-v{font-size:22px;line-height:1.2}
 .kcol3 .k-v small{font-size:11px}
@@ -934,6 +957,22 @@ function kvList(el,c){
       (r.u?'<small style="font-size:11px;color:var(--dim);font-weight:400"> '+r.u+'</small>':'')+'</span></div>').join('')+'</div>';
 }
 
+/* 服务情况三卡：图标 + 标签 + 数值 + 单位（窄模块三列，宽模块三行） */
+const SVCP_IC={
+  area:'<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M9.2 3.5v17"/>',
+  pipe:'<path d="M3.5 17.5c4.2 0 5.4-6.2 8.5-6.2s4.3 3.2 8.5 3.2"/><circle cx="3.5" cy="17.5" r="1.7"/><circle cx="20.5" cy="14.5" r="1.7"/>',
+  pop:'<circle cx="12" cy="8.2" r="3.3"/><path d="M5.4 20c0-3.7 3-6.6 6.6-6.6s6.6 2.9 6.6 6.6"/>'
+};
+function svcCards(el,c){
+  const w=el.clientWidth||600,row=w>900;
+  el.innerHTML='<div class="svcp'+(row?' row':'')+'">'+c.rows.map(r=>
+    '<div class="cd" style="--c:'+(r.color||P.cyan)+'">'+
+    '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '+
+    'stroke-linecap="round" stroke-linejoin="round">'+(SVCP_IC[r.ic]||SVCP_IC.area)+'</svg>'+
+    '<div class="lb">'+esc(r.k)+'</div><div class="vl">'+r.v+'</div>'+
+    '<div class="un">'+r.u+'</div></div>').join('')+'</div>';
+}
+
 /* ═══════════════ 业务数据（模拟值，口径对齐统计表） ═══════════════ */
 /* 8 家供水公司 / 12 座水厂，设计日供水能力取自《大屏版块展示表统计》备注原文 */
 const CO=[
@@ -1239,10 +1278,10 @@ add({z:'B',n:26,sp:4,h:270,title:'厂站突发事件笔数',src:'调度2.0',sc:'
     data:EMER_STA.map(x=>x.n),vFmt:v=>v+' 笔',colors:[P.red,P.orange,P.yellow]});}});
 add({z:'B',n:30,sp:4,h:270,title:'集团公司服务情况',src:'自行编辑',sc:'b-e',
   cal:'集团公司供水面积、管网长度、服务人口（3 个文本数据）；此数据在调度一张图左上角有显示',
-  r(el){kvList(el,{rows:[
-    {k:'服务供水面积',v:sep(SERVE.area),u:'平方公里',color:P.cyan},
-    {k:'管网长度',v:sep(SERVE.pipe),u:'公里',color:P.teal},
-    {k:'服务人口',v:sep(SERVE.pop),u:'万人',color:P.orange}]});}});
+  r(el){svcCards(el,{rows:[
+    {k:'服务供水面积',v:sep(SERVE.area),u:'平方公里',color:P.cyan,ic:'area'},
+    {k:'管网长度',v:sep(SERVE.pipe),u:'公里',color:P.teal,ic:'pipe'},
+    {k:'服务人口',v:sep(SERVE.pop),u:'万人',color:P.orange,ic:'pop'}]});}});
 /* ───────── C 区：集团公司供水服务情况分析（版块 35~51） ───────── */
 add({z:'C',n:35,sp:4,h:270,title:'热线坐席实时情况',src:'热线',sc:'b-h',
   cal:'实时展示坐席在岗状态、话务接入量及 IVR 排队等通话运行动态数据；点击「在岗坐席」可查看分机状态与实时通话明细',
