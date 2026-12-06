@@ -250,6 +250,19 @@ body.zone .ftg{grid-template-columns:repeat(2,1fr)}
 #ft .p{height:460px}
 body.zone #ft .p{height:380px!important;min-height:380px}
 .ftm .pb{padding-top:4px}
+/* 工单预警：顶部 TAB + 明细表（参照热线工单列表样式） */
+.ftabs i{font-size:12.5px;padding:3px 16px;border-radius:4px;letter-spacing:.5px}
+.ftw .pb{padding-top:6px}
+.ftw .scroll{overflow:auto}
+.ftw .scroll::-webkit-scrollbar{width:6px;height:6px}
+.ftw .scroll::-webkit-scrollbar-thumb{background:rgba(37,231,255,.28);border-radius:3px}
+.ftw .scroll::-webkit-scrollbar-track{background:transparent}
+.ftw table.tb{font-size:12px}
+.ftw table.tb th{background:linear-gradient(180deg,rgba(37,231,255,.20),rgba(31,224,176,.13));
+  color:#eaf6ff;font-size:12px;font-weight:600;padding:9px 10px;border-bottom:1px solid rgba(37,231,255,.28)}
+.ftw table.tb td{padding:9px 10px;border-bottom:1px solid rgba(110,170,230,.09)}
+.ftw table.tb tr.odd td{background:rgba(37,231,255,.05)}
+.ftw table.tb tr:hover td{background:rgba(37,231,255,.11)}
 .ftsum{display:flex;gap:8px;flex:none;padding:8px 10px 2px}
 .ftsum .s{flex:1;background:rgba(37,231,255,.06);border:1px solid var(--line2);border-radius:4px;
   padding:4px 10px;min-width:0;display:flex;align-items:baseline;gap:6px}
@@ -959,7 +972,7 @@ function kpi(el,c){
 /* 表格 */
 function table(el,c){
   let h='<table class="tb"><thead><tr>';
-  c.cols.forEach(cl=>{h+='<th style="text-align:'+(cl.align||'left')+'">'+cl.label+'</th>';});
+  c.cols.forEach(cl=>{h+='<th style="text-align:'+(cl.align||'left')+(cl.w?';width:'+cl.w+'px':'')+'">'+cl.label+'</th>';});
   h+='</tr></thead><tbody>';
   c.rows.forEach((r,i)=>{
     h+='<tr class="'+(r._group?'hd2':(i%2?'odd':''))+'">';
@@ -1135,7 +1148,7 @@ const DAY30=Array.from({length:30},(_,i)=>{
 const WEATHER={w:'晴',t:'17~28℃',wind:'东风 3 级',lv1:21.36,lv2:19.82};
 /* ═══════════════ 面板注册（对应统计表 51 个版块） ═══════════════ */
 const PANELS=[];
-const ST={co:0,avg:'day',share:'yest',trend:'cur',prod:'press',hotlineTab:'unit',unitAvg:'month',unitTab:'onTime',yearDim:'unit',p5co:'all',p5plant:'all'};
+const ST={co:0,avg:'day',share:'yest',trend:'cur',prod:'press',hotlineTab:'unit',unitAvg:'month',unitTab:'onTime',yearDim:'unit',p5co:'all',p5plant:'all',ftWarn:'warn'};
 /* 版块 5：供水公司 → 水厂 两级联动筛选（模拟系数按各自供水量折算） */
 function p5Plants(){return ST.p5co==='all'?PLANTS.map(p=>p.n):((CO.find(c=>c.s===ST.p5co)||{plants:[]}).plants.map(p=>p[0]));}
 function p5Factor(){
@@ -1393,10 +1406,10 @@ add({z:'C',n:37,sp:4,h:270,title:'热线按期办结率',src:'热线',sc:'b-h',f
   cal:'展示八个单位上月工单按期办结数据；每月 1 次，月初同步上月数据',
   r(el){barChart(el,{labels:CO.map(c=>c.s),legend:false,showVal:true,vFmt:v=>n1(v),max:100,
     series:[{name:'按期办结率',color:P.cyan,data:UNIT_M.onTime}]});}});
-add({z:'C',n:38,sp:4,h:270,title:'市民热线督办单首办满意率',src:'暂无法实现',sc:'b-x',editable:true,
-  cal:'目前热线系统无法直接获取，需要人工填写；无相关数据统计，需热线系统新模块上线后实现；当前可在「在线编辑」中人工录入各单位满意率',
+add({z:'C',n:38,sp:4,h:270,title:'市民热线督办单首办满意率',src:'热线',sc:'b-h',freq:'每月 1 次',
+  cal:'展示八个单位上月办理市民热线督办单的首办满意率；数据取自客户服务平台督办单满意度评价，每月月初同步上月数据',
   r(el){hbarChart(el,{labels:CO.map(c=>c.s),labW:62,valW:52,max:100,
-    data:UNIT_M.firstSat,vFmt:v=>n1(v)+'%',colors:CO.map(()=>'rgba(255,95,122,.55)')});}});
+    data:UNIT_M.firstSat,vFmt:v=>n1(v)+'%',colors:CO.map(()=>'rgba(255,95,122,.92)')});}});
 add({z:'C',n:41,sp:4,h:270,title:'热线满意率',src:'热线',sc:'b-h',freq:'每月 1 次',
   cal:'展示八个单位上月热线满意率情况；每月 1 次，月初同步上月数据',
   r(el){hbarChart(el,{labels:CO.map(c=>c.s),labW:62,valW:56,max:100,min:85,
@@ -1457,8 +1470,8 @@ const FT_MODULES=[
    cal:'今年截止目前供水公司突发事件（管网 / 厂站）发生时间、处置进度、影响范围（调度系统 2.0 应急调度版块）'},
   {id:'app',title:'应急小程序',src:'应急小程序',sc:'b-m',n:33,
    cal:'应急小程序上报的进行中 / 已完工事件，含上报人、位置与处置进度；对接人：李金龙'},
-  {id:'warn',title:'工单预警',src:'供水热线',sc:'b-h',n:34,
-   cal:'供水热线各类工单预警信息（超时、升级投诉、人工催办、回访待办）及剩余时限；对接人：捷讯 肖涵'}];
+  {id:'warn',title:'工单预警',src:'供水热线',sc:'b-h',n:34,tabs:[['warn','工单预警'],['new','新单'],['close','销单']],
+   cal:'供水热线工单明细：工单预警（同一地址重复来电的数量与预警时间）、新单（当日新建工单）、销单（当日已办结工单）；对接人：捷讯 肖涵'}];
 const FT_DATA={
   plan:[[1,'计划停水降压','汉口供水分公司','宗关水厂 DN800 输水干管','12-05 08:00','12-05 20:00','12.0','进行中'],
     [2,'计划维修','武昌供水分公司','白沙洲水厂 2# 清水池','12-04 09:00','12-04 17:00','8.0','进行中'],
@@ -1481,12 +1494,7 @@ const FT_DATA={
     [4,'水质取样','陈思源','东湖高新 · 金口水厂','12-03 16:45','已完工','已完工'],
     [5,'管网抢修','刘建国','长江供水 · 沌阳大道','12-03 10:22','已完工','已完工'],
     [6,'阀门更换','赵卫东','长江水务 · 港东二厂','12-02 21:05','已完工','已完工']],
-  warn:[[1,'超时预警','水压不足 · 江岸区','汉口供水分公司','剩余 1.5 小时','预警'],
-    [2,'升级投诉','水质反映 · 武昌区','武昌供水分公司','剩余 3.0 小时','紧急'],
-    [3,'人工催办','停水通知 · 汉阳区','汉阳供水分公司','剩余 4.5 小时','催办'],
-    [4,'超时预警','水压不足 · 洪山区','东湖高新供水分公司','剩余 6.0 小时','预警'],
-    [5,'人工催办','表务问题 · 江汉区','汉口供水分公司','剩余 8.0 小时','催办'],
-    [6,'回访待办','水费咨询 · 硚口区','汉阳供水分公司','剩余 12 小时','待办']]
+  warn:[]
 };
 const FT_COLS={
   plan:[['no','编号'],['type','类型'],['unit','供水公司'],['pos','位置 / 管径'],
@@ -1495,12 +1503,66 @@ const FT_COLS={
     ['t1','发生时间'],['prog','处置进度'],['imp','影响'],['st','状态',true]],
   app:[['no','编号'],['type','事件类型'],['who','上报人'],['pos','位置'],
     ['t1','上报时间'],['prog','处置进度'],['st','状态',true]],
-  warn:[['no','序号'],['type','预警类型'],['pos','反映内容 · 地区'],['unit','承办单位'],
-    ['left','剩余时限'],['st','预警级别',true]]
 };
+/* 工单预警模块：顶部 TAB 三张明细表（工单预警 / 新单 / 销单）；列宽 px，0 表示自适应 */
+const FT_WARN_TABS=[
+  {k:'warn',label:'工单预警',
+   cols:[['no','序号',54,'center'],['addr','中心地址',0],['cnt','数量',86,'center'],
+     ['type','反映类型',150,'left'],['t','预警时间',214,'center']],
+   rows:[[1,'硚口区东风里·颂和苑-1号楼',5,'水压问题','2026-12-05 15:24:55'],
+     [2,'硚口区东风里·御和苑-5号楼',5,'水压问题','2026-12-05 16:33:55'],
+     [3,'硚口区东风里·御和苑-5号楼',6,'水压问题','2026-12-05 17:13:35'],
+     [4,'硚口区东风里·御和苑-5号楼',7,'水压问题','2026-12-05 18:19:07'],
+     [5,'江岸区百步亭花园-3号楼',4,'水压问题','2026-12-05 19:02:41'],
+     [6,'武昌区南湖花园城-2号楼',3,'停水问题','2026-12-05 19:41:12'],
+     [7,'汉阳区琴台大道小区-6号楼',2,'水压问题','2026-12-05 20:15:08'],
+     [8,'硚口区古田四路·天顺园-2号楼',3,'水压问题','2026-12-05 20:41:36'],
+     [9,'江汉区常青花园-5号楼',2,'停水问题','2026-12-05 21:03:14'],
+     [10,'洪山区关山春晓-1号楼',4,'水压问题','2026-12-05 21:22:48']]},
+  {k:'new',label:'新单',
+   cols:[['no','序号',48,'center'],['t','创建时间',92,'center'],['tel','联系方式',130,'center'],
+     ['cat','反映类别',128,'left'],['txt','反映内容',128,'left'],['unit','受理单位',134,'left'],
+     ['addr','详细地址',0]],
+   rows:[[1,'10:15:46','13995896254','水压问题','户表无水','江夏区','江夏区武汉融创城（门牌号暂不提供）'],
+     [2,'10:08:17','19227193379','服务咨询','其他咨询','武昌供水部','武昌区双湖桥住宅小区'],
+     [3,'09:07:56','13707167838','报漏问题-居民','庭院管道漏','东西湖区','东西湖区嘉禾园-北门小区附近'],
+     [4,'08:52:31','15802719463','水压问题','水压偏低','洪山区','洪山区珞喻路 726 号'],
+     [5,'08:31:04','13607158829','营业收费-办理','查询户号','硚口区','硚口区汉西二路 18 号'],
+     [6,'08:15:22','13907162985','停水问题','计划停水未通知','汉阳供水部','汉阳区鹦鹉大道 219 号'],
+     [7,'08:04:10','13720118654','水质问题','水质发黄','江岸区','江岸区解放公园路 45 号'],
+     [8,'07:58:47','15827186402','表务问题','水表自转','青山营业所','青山区建设二路 6 号'],
+     [9,'07:41:05','13507167238','报漏问题-居民','小区总表漏水','洪山营业所','洪山区雄楚大道 128 号']]},
+  {k:'close',label:'销单',
+   cols:[['no','序号',48,'center'],['t','销单时间',92,'center'],['tel','联系方式',130,'center'],
+     ['cat','反映类别',128,'left'],['txt','反映内容',128,'left'],['unit','受理单位',134,'left'],
+     ['addr','详细地址',0]],
+   rows:[[1,'09:46:33','15171454566','营业业务-办理','查客户代码','江夏区','江夏区中建龙城西区-4栋1单元1702'],
+     [2,'09:44:14','18971433593','营业业务-问题','其他','武昌营业所','洪山区珞喻路745号中铁第四勘察设计院集团有限'],
+     [3,'09:38:20','15327404366','营业业务-办理','要求开通短信服务','硚口营业所','硚口区三乐路三乐里2单元17-602'],
+     [4,'09:25:39','13007153886','水压问题','地表水压低','长供维修工程处','蔡甸区金色港湾雅湖居 B2-10'],
+     [5,'09:12:08','13808663127','报漏问题-居民','楼道立管漏','汉口供水部','江岸区台北路 88 号'],
+     [6,'09:03:51','13971582046','水压问题','高层水压不足','汉阳维修工程处','汉阳区四新北路 8 号'],
+     [7,'08:55:19','13707158231','水质问题','水中有杂质','江岸营业所','江岸区澳门路 122 号'],
+     [8,'08:47:33','15802736195','营业业务-办理','过户办理','武昌营业所','武昌区中南路 99 号'],
+     [9,'08:36:12','13018072654','报漏问题-居民','消防栓漏水','长供维修工程处','蔡甸区汉阳大道 1108 号']]}
+];
+function ftWarnTab(){return FT_WARN_TABS.find(t=>t.k===ST.ftWarn)||FT_WARN_TABS[0];}
+function renderFTTable(id){
+  const el=document.getElementById('ftBody-'+id);if(!el)return;
+  const cur=ftWarnTab();
+  table(el,{cols:cur.cols.map(c=>({key:c[0],label:c[1],w:c[2],align:c[3]||'left'})),
+    rows:cur.rows.map(r=>{const o={};cur.cols.forEach((c,i)=>o[c[0]]=r[i]);return o;})});
+}
 function renderFT(){
   const host=document.getElementById('ftGrid');
   host.innerHTML=FT_MODULES.map(m=>{
+    if(m.tabs){
+      const cur=ftWarnTab();
+      return '<div class="p ftm ftw" data-n="'+m.n+'">'+
+        '<div class="ph"><span class="dot"></span><h3>'+m.title+'</h3><span class="sp"></span>'+
+        '<div class="tabs ftabs">'+m.tabs.map(t=>'<i data-ftw="'+t[0]+'" class="'+(cur.k===t[0]?'on':'')+'">'+t[1]+'</i>').join('')+'</div></div>'+
+        '<div class="pb"><div class="scroll" id="ftBody-'+m.id+'"></div></div></div>';
+    }
     const rows=FT_DATA[m.id],cols=FT_COLS[m.id];
     const si=cols.findIndex(c=>c[0]==='st');
     const cnt={};rows.forEach(r=>{const k=String(r[si]);cnt[k]=(cnt[k]||0)+1;});
@@ -1516,12 +1578,15 @@ function renderFT(){
       k+'<div class="pb"><div class="scroll" id="ftBody-'+m.id+'"></div></div></div>';
   }).join('');
   FT_MODULES.forEach(m=>{
+    if(m.tabs){renderFTTable(m.id);return;}
     const cols=FT_COLS[m.id];
     table(document.getElementById('ftBody-'+m.id),{
       cols:cols.map(c=>({key:c[0],label:c[1],
         align:(c[0]==='no'||c[0]==='dur'||c[0]==='left')?'center':'left',tag:c[2]})),
       rows:FT_DATA[m.id].map(r=>{const o={};cols.forEach((c,i)=>o[c[0]]=r[i]);return o;})});
   });
+  host.querySelectorAll('[data-ftw]').forEach(el=>el.onclick=()=>{
+    ST.ftWarn=el.dataset.ftw;renderFT();});
 }
 
 /* ═══════════════ 构建与渲染 ═══════════════ */
@@ -1596,10 +1661,10 @@ function buildDoc(){
     ['19-30','集团','近期供水量趋势、实时负荷率、管道/厂站计划施工、今年累计水量、最高日供水量、管道/厂站突发事件、平均出厂压力、抢修、管网压力合格率、服务情况（厂站突发事件按 12 个厂站 × 停产/降压/无备用）','调度系统 2.0','DolphinDB + 2.0 业务表聚合','可实现'],
     ['31-32','供水公司','计划施工及计划维修、突发事件（进行中 / 已完工）','调度系统 2.0 生产调度 / 应急调度版块','2.0 业务数据聚合','可实现'],
     ['33','供水公司','应急小程序进行中 / 已完工事件','应急小程序','对接人：李金龙','可实现'],
-    ['34','供水公司','各类工单预警信息','供水热线系统','对接人：捷讯 肖涵','可实现'],
+    ['34','供水公司','工单预警 / 新单 / 销单 三类明细（顶部 TAB 切换）','供水热线系统','对接人：捷讯 肖涵','可实现'],
     ['35-36','集团','热线坐席实时情况、热线工单实时受理情况','供水热线 / 客户服务平台','3 秒 / 5 分钟推送','已实现，仅对接'],
     ['37,41-42','八个单位','按期办结率、热线满意率、督办单满意率','客户服务平台报表','需新开发对外接口','需开发接口'],
-    ['38','八个单位','市民热线督办单首办满意率','无数据源','需热线系统新模块上线','暂无法实现'],
+    ['38','八个单位','市民热线督办单首办满意率','客户服务平台','按月同步上月各单位满意率','已实现，仅对接'],
     ['39-40','集团','热线当日话务量、当日工单量同比环比','客户服务平台','需新开发对外接口','需开发接口'],
     ['43','集团','热线在线办结情况（按类别占比）','热线仅有工单明细','需计算后对接','需新开发'],
     ['44','集团','热线今日工单情况（按类别 / 单位 / 地区）','客户服务平台','每 5 分钟推送','已实现，仅对接'],
